@@ -1,0 +1,435 @@
+
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  .header { padding: 1.5rem 0 1rem; }
+  .header h1 { font-size: 20px; font-weight: 500; color: var(--color-text-primary); margin: 0 0 4px; }
+  .header p { font-size: 13px; color: var(--color-text-secondary); margin: 0; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 1.5rem; }
+  .tab { font-size: 12px; font-weight: 500; padding: 5px 14px; border-radius: 999px; border: 0.5px solid var(--color-border-secondary); background: transparent; color: var(--color-text-secondary); cursor: pointer; transition: all .15s; }
+  .tab:hover { background: var(--color-background-secondary); }
+  .tab.active { background: var(--color-text-primary); color: var(--color-background-primary); border-color: transparent; }
+  .section-title { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: .08em; color: var(--color-text-tertiary); margin: 0 0 10px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; margin-bottom: 1.5rem; }
+  .card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1rem 1.25rem; cursor: pointer; transition: border-color .15s, background .15s; }
+  .card:hover { border-color: var(--color-border-secondary); background: var(--color-background-secondary); }
+  .card-header { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
+  .icon { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
+  .icon-doc { background: #E6F1FB; }
+  .icon-code { background: #EAF3DE; }
+  .icon-cfg { background: #FAEEDA; }
+  .icon-folder { background: #EEEDFE; }
+  .icon-sec { background: #FCEBEB; }
+  .icon-comm { background: #E1F5EE; }
+  .card-name { font-size: 13px; font-weight: 500; color: var(--color-text-primary); font-family: var(--font-mono); word-break: break-all; }
+  .card-type { font-size: 11px; color: var(--color-text-tertiary); margin-top: 1px; }
+  .card-desc { font-size: 13px; color: var(--color-text-secondary); line-height: 1.6; }
+  .badge { display: inline-block; font-size: 10px; font-weight: 500; padding: 2px 8px; border-radius: 999px; margin-right: 4px; margin-top: 8px; }
+  .badge-blue { background: #E6F1FB; color: #0C447C; }
+  .badge-green { background: #EAF3DE; color: #27500A; }
+  .badge-amber { background: #FAEEDA; color: #633806; }
+  .badge-purple { background: #EEEDFE; color: #3C3489; }
+  .badge-red { background: #FCEBEB; color: #791F1F; }
+  .badge-teal { background: #E1F5EE; color: #085041; }
+  .detail-panel { background: var(--color-background-primary); border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-lg); padding: 1.5rem; display: none; margin-bottom: 1.5rem; }
+  .detail-panel.open { display: block; }
+  .detail-panel h3 { font-size: 15px; font-weight: 500; color: var(--color-text-primary); margin: 0 0 4px; font-family: var(--font-mono); }
+  .detail-panel .meta { font-size: 12px; color: var(--color-text-tertiary); margin-bottom: 1rem; }
+  .detail-panel p { font-size: 14px; color: var(--color-text-secondary); line-height: 1.7; margin: 0 0 .75rem; }
+  .detail-close { float: right; background: none; border: 0.5px solid var(--color-border-secondary); border-radius: 6px; font-size: 11px; padding: 3px 10px; cursor: pointer; color: var(--color-text-secondary); }
+  .why-box { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: .75rem 1rem; margin-top: .5rem; }
+  .why-box label { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: .07em; color: var(--color-text-tertiary); display: block; margin-bottom: 4px; }
+  .why-box p { font-size: 13px; margin: 0; color: var(--color-text-secondary); line-height: 1.6; }
+  @media (max-width: 500px) { .grid { grid-template-columns: 1fr; } }
+</style>
+
+<div class="header">
+  <h1>github/spec-kit — repository breakdown</h1>
+  <p>Click any file or folder card for a detailed explanation of what it does and why it exists.</p>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="filter('all',this)">All files</button>
+  <button class="tab" onclick="filter('doc',this)">Documentation</button>
+  <button class="tab" onclick="filter('code',this)">Source code</button>
+  <button class="tab" onclick="filter('cfg',this)">Config</button>
+  <button class="tab" onclick="filter('folder',this)">Folders</button>
+  <button class="tab" onclick="filter('comm',this)">Community</button>
+</div>
+
+<div id="detail" class="detail-panel"></div>
+
+<p class="section-title">Root files</p>
+<div class="grid" id="root-grid"></div>
+
+<p class="section-title">Folders</p>
+<div class="grid" id="folder-grid"></div>
+
+<script>
+const files = [
+  {
+    name: "README.md",
+    type: "Documentation",
+    cat: "doc",
+    icon: "📄",
+    iconClass: "icon-doc",
+    badges: ["badge-blue:User-facing","badge-green:Entry point"],
+    short: "The main guide for all users of Spec Kit.",
+    what: "The primary user-facing document. It explains what Spec Kit is, how Spec-Driven Development works, how to install the CLI, and walks through every slash command (/speckit.constitution, /speckit.specify, /speckit.plan, /speckit.tasks, /speckit.implement). It also lists all supported AI agents, community extensions, presets, and walkthroughs.",
+    why: "Without the README, no one knows what this repo does or how to use it. It's the front door of the project — the first thing every developer, contributor, and user reads."
+  },
+  {
+    name: "spec-driven.md",
+    type: "Documentation",
+    cat: "doc",
+    icon: "📘",
+    iconClass: "icon-doc",
+    badges: ["badge-blue:Methodology","badge-purple:Deep dive"],
+    short: "End-to-end deep-dive into the Spec-Driven Development methodology.",
+    what: "A detailed walkthrough of the entire SDD workflow from start to finish — covering every step: constitution, spec, clarification, planning, task breakdown, and implementation. Goes far beyond the README with step-by-step examples, real prompts, and explanations of what the AI agent does at each phase.",
+    why: "The README gives an overview; spec-driven.md gives the full playbook. Developers and teams adopting SDD need this document to understand the philosophy and process deeply, not just the commands."
+  },
+  {
+    name: "CONTRIBUTING.md",
+    type: "Documentation",
+    cat: "doc",
+    icon: "🤝",
+    iconClass: "icon-comm",
+    badges: ["badge-teal:Contributor guide","badge-green:Required reading"],
+    short: "How to submit pull requests, test changes, and disclose AI use.",
+    what: "Covers prerequisites (Python 3.11+, uv, Git), how to fork and test the repo, the required manual testing process, a structured prompt for determining which commands to test, the AI disclosure policy for contributions, and what kinds of PRs will be rejected.",
+    why: "Open source projects need contribution standards to stay high quality. This file ensures contributors know how to test their changes correctly, and importantly, requires transparency about AI-assisted contributions — which is uniquely relevant since this is an AI tooling project."
+  },
+  {
+    name: "DEVELOPMENT.md",
+    type: "Documentation",
+    cat: "doc",
+    icon: "🔧",
+    iconClass: "icon-doc",
+    badges: ["badge-blue:Developer reference","badge-amber:Internal"],
+    short: "Orientation guide for people modifying Spec Kit itself.",
+    what: "A compact developer-orientation document mapping out the repo's key documents (README, spec-driven.md, RELEASE-PROCESS.md, docs/index.md) and the main directories (templates/, scripts/, src/specify_cli/, extensions/, presets/). Designed as a starting point for contributors who want to modify the toolkit itself.",
+    why: "When a new contributor wants to change how Spec Kit works internally — not just use it — they need a map. DEVELOPMENT.md is that map, pointing to the right files without making them read every document."
+  },
+  {
+    name: "TESTING.md",
+    type: "Documentation",
+    cat: "doc",
+    icon: "🧪",
+    iconClass: "icon-doc",
+    badges: ["badge-green:QA guide"],
+    short: "Testing strategy and instructions for the project.",
+    what: "Documents how to run automated tests (pytest), how to set up and run manual slash-command tests through an AI agent, and what level of testing is required for different types of changes. Works alongside the CONTRIBUTING.md testing section.",
+    why: "Spec Kit's behavior is defined largely by prompt templates and scripts, not traditional code. Tests must validate that the CLI correctly sets up projects and that commands produce expected artifacts — this file explains how."
+  },
+  {
+    name: "CHANGELOG.md",
+    type: "Documentation",
+    cat: "doc",
+    icon: "📋",
+    iconClass: "icon-doc",
+    badges: ["badge-blue:Version history"],
+    short: "A human-readable log of every release and what changed.",
+    what: "Lists all versions (currently at v0.7.0 with 129 releases) with the features added, bugs fixed, and breaking changes introduced in each. Auto-generated as part of the release workflow (see .github/workflows/RELEASE-PROCESS.md).",
+    why: "Users need to know what changed between versions — especially important when upgrading, since new agent integrations, command changes, or template updates could affect their existing projects."
+  },
+  {
+    name: "AGENTS.md",
+    type: "Documentation",
+    cat: "doc",
+    icon: "🤖",
+    iconClass: "icon-doc",
+    badges: ["badge-purple:AI agents","badge-blue:Reference"],
+    short: "Guidance for AI agents operating in the Spec Kit context.",
+    what: "Instructions and context specifically designed for AI coding agents (like Claude Code, Copilot, etc.) that will be running inside Spec Kit projects. Describes what the agent should know about the SDD workflow, file structure, and how to interpret slash commands.",
+    why: "Modern AI coding agents can read project-level instruction files. AGENTS.md is the equivalent of telling the AI 'here is the context for this project and how you should behave' — critical for making the SDD commands work correctly across different agent platforms."
+  },
+  {
+    name: "CODE_OF_CONDUCT.md",
+    type: "Community",
+    cat: "comm",
+    icon: "⚖️",
+    iconClass: "icon-comm",
+    badges: ["badge-teal:Community"],
+    short: "Behavioral standards for all contributors and participants.",
+    what: "The standard Contributor Covenant code of conduct. Sets expectations for respectful, inclusive behavior in GitHub issues, pull requests, discussions, and community spaces. Outlines what is unacceptable and how violations are handled.",
+    why: "Any open source project with 88,000+ stars has a large and diverse community. A code of conduct creates a safe and welcoming environment so more people feel comfortable contributing."
+  },
+  {
+    name: "SECURITY.md",
+    type: "Community",
+    cat: "comm",
+    icon: "🔒",
+    iconClass: "icon-sec",
+    badges: ["badge-red:Security"],
+    short: "How to responsibly report security vulnerabilities.",
+    what: "Describes the responsible disclosure process for security issues — how to privately report a vulnerability to the maintainers rather than posting it publicly, what information to include, and what the response process looks like.",
+    why: "GitHub requires and recommends SECURITY.md for all public repos. Since Spec Kit generates and runs scripts on a user's machine and interacts with AI agents, a clear vulnerability-reporting process matters."
+  },
+  {
+    name: "SUPPORT.md",
+    type: "Community",
+    cat: "comm",
+    icon: "💬",
+    iconClass: "icon-comm",
+    badges: ["badge-teal:Community"],
+    short: "Where to get help with Spec Kit.",
+    what: "Directs users to the right support channels — GitHub Issues for bugs and feature requests, GitHub Discussions for questions and community conversation, and the documentation site for reference material.",
+    why: "Without this file, users don't know where to go for help and end up opening issues for questions, or posting questions in the wrong places. SUPPORT.md routes everyone to the right channel."
+  },
+  {
+    name: "LICENSE",
+    type: "Legal",
+    cat: "cfg",
+    icon: "📜",
+    iconClass: "icon-cfg",
+    badges: ["badge-amber:MIT License","badge-green:Open source"],
+    short: "MIT open source license — free to use, modify, and distribute.",
+    what: "The full text of the MIT License. Grants anyone the right to use, copy, modify, merge, publish, distribute, sublicense, and sell copies of Spec Kit, provided the license and copyright notice are included. No warranty is provided.",
+    why: "A license is legally required for others to use the software. MIT was chosen because it's permissive — it lets enterprises, startups, and individuals use Spec Kit freely without legal risk, which maximizes adoption."
+  },
+  {
+    name: "pyproject.toml",
+    type: "Config",
+    cat: "cfg",
+    icon: "⚙️",
+    iconClass: "icon-cfg",
+    badges: ["badge-amber:Python package","badge-green:CLI config"],
+    short: "Python package configuration — defines the 'specify' CLI tool.",
+    what: "The modern Python project configuration file (replacing setup.py). Defines the package name (specify-cli), version, dependencies, entry points (the 'specify' command), optional test dependencies, and build system settings. Uses 'uv' as the package manager.",
+    why: "This is what makes 'uv tool install specify-cli' and 'uv run specify' work. It tells Python tools how to build, install, and run the CLI. Without it, the specify command doesn't exist."
+  },
+  {
+    name: ".gitignore",
+    type: "Config",
+    cat: "cfg",
+    icon: "🚫",
+    iconClass: "icon-cfg",
+    badges: ["badge-amber:Git config"],
+    short: "Tells Git which files to never track.",
+    what: "Lists patterns of files that Git should ignore — Python cache files (__pycache__, *.pyc), virtual environments (.venv), build artifacts (dist/, *.egg-info), IDE settings (.vscode/, .idea/), and OS files (.DS_Store). Keeps the repository clean.",
+    why: "Without .gitignore, every contributor would accidentally commit their local cache files, virtual environments, and IDE configs — polluting the repo with thousands of irrelevant files."
+  },
+  {
+    name: ".gitattributes",
+    type: "Config",
+    cat: "cfg",
+    icon: "⚙️",
+    iconClass: "icon-cfg",
+    badges: ["badge-amber:Git config"],
+    short: "Controls how Git handles file line endings and diffs.",
+    what: "Specifies attributes for files in the repo — for example, forcing LF line endings on shell scripts so they work correctly on both Windows and Unix, or setting specific diff drivers for certain file types. Prevents line-ending issues across platforms.",
+    why: "Spec Kit ships shell scripts (.sh) and PowerShell scripts (.ps1). Without .gitattributes, Windows contributors might accidentally commit CRLF line endings to shell scripts, breaking them on Linux/macOS."
+  },
+  {
+    name: ".markdownlint-cli2.jsonc",
+    type: "Config",
+    cat: "cfg",
+    icon: "✅",
+    iconClass: "icon-cfg",
+    badges: ["badge-amber:Linting"],
+    short: "Markdown linting rules to keep documentation consistent.",
+    what: "Configuration for the markdownlint-cli2 tool. Defines which markdown style rules to enforce (or ignore) across all .md files in the repo — things like heading levels, list formatting, line length, and blank lines around headings.",
+    why: "Spec Kit is primarily a documentation and template project. Keeping all markdown files consistently formatted makes them more readable and professional, and prevents style inconsistencies as dozens of contributors make changes."
+  },
+  {
+    name: "spec-kit.code-workspace",
+    type: "Config",
+    cat: "cfg",
+    icon: "🖥️",
+    iconClass: "icon-cfg",
+    badges: ["badge-amber:VS Code"],
+    short: "VS Code multi-root workspace configuration.",
+    what: "A VS Code workspace file that sets up the development environment for contributors working in Visual Studio Code. Configures workspace-level settings, recommended extensions, and folder structure for the best editing experience with the repo.",
+    why: "Many contributors use VS Code. This file means they can open the project with one click and immediately have the right settings, syntax highlighting, and extensions — reducing friction for new contributors."
+  }
+];
+
+const folders = [
+  {
+    name: "src/specify_cli/",
+    type: "Source code",
+    cat: "code",
+    icon: "🐍",
+    iconClass: "icon-code",
+    badges: ["badge-green:Python","badge-blue:Core CLI","badge-purple:Main logic"],
+    short: "The heart of the project — the 'specify' CLI tool written in Python.",
+    what: "Contains all Python source code for the specify CLI. This includes: the main CLI entry point, the 'specify init' command (project scaffolding), the 'specify check' command (tool verification), and the 'specify extension' and 'specify preset' sub-commands. Also contains per-agent asset files that get copied into new projects on init.",
+    why: "This is what gets installed when you run 'uv tool install specify-cli'. It is the executable brain of Spec Kit — without this directory, there is no CLI tool, no project initialization, and no extension/preset management."
+  },
+  {
+    name: "templates/",
+    type: "Templates",
+    cat: "code",
+    icon: "📝",
+    iconClass: "icon-code",
+    badges: ["badge-green:Prompt assets","badge-purple:Core workflow"],
+    short: "The prompt templates that define every slash command's behavior.",
+    what: "Contains Markdown template files for every core slash command (/speckit.constitution, /speckit.specify, /speckit.plan, /speckit.tasks, /speckit.implement, /speckit.clarify, /speckit.analyze, /speckit.checklist). Also contains templates for generated artifacts like spec.md, plan.md, and tasks.md. These are the instructions the AI agent receives when a command is run.",
+    why: "Spec Kit IS these templates. The AI agent's behavior — how it creates specs, plans, and tasks — is entirely defined by what's in these prompt files. Changing a template changes what the AI does. They're loaded at runtime and can be overridden by presets and project-local files."
+  },
+  {
+    name: "scripts/",
+    type: "Source code",
+    cat: "code",
+    icon: "📜",
+    iconClass: "icon-code",
+    badges: ["badge-green:Bash","badge-amber:PowerShell","badge-blue:Automation"],
+    short: "Shell and PowerShell scripts that power the SDD workflow automation.",
+    what: "Contains bash (.sh) and PowerShell (.ps1) versions of scripts used in the workflow. Key scripts include: create-new-feature.sh (creates git branches and folder structure), setup-plan.sh (sets up the plan artifact directory), check-prerequisites.sh (validates required tools are installed), and update-agent-context.sh (keeps CLAUDE.md or AGENTS.md in sync). These are called by slash commands during the workflow.",
+    why: "Spec Kit needs to create git branches, make directories, and update files automatically as the AI runs commands. Plain prompt templates can't do that — the shell scripts are what give the workflow real filesystem and git integration. Cross-platform support (bash + PowerShell) means it works on Linux, macOS, and Windows."
+  },
+  {
+    name: "extensions/",
+    type: "Community",
+    cat: "comm",
+    icon: "🧩",
+    iconClass: "icon-folder",
+    badges: ["badge-purple:Extensibility","badge-teal:Community"],
+    short: "Extension system — catalog and publishing guide for community extensions.",
+    what: "Contains the community extension catalog (catalog.community.json) listing all community-contributed extensions with their metadata, the Extension Publishing Guide (EXTENSION-PUBLISHING-GUIDE.md) explaining how to build and submit an extension, and supporting assets. Extensions add new commands and templates beyond Spec Kit's core — like Jira integration, security review, or QA testing.",
+    why: "Spec Kit can't include every possible workflow out of the box. The extension system lets the community add capabilities (CI gates, Azure DevOps sync, code review, ship/release automation) without changing the core. The catalog makes them discoverable via 'specify extension search'."
+  },
+  {
+    name: "presets/",
+    type: "Community",
+    cat: "comm",
+    icon: "🎨",
+    iconClass: "icon-folder",
+    badges: ["badge-purple:Customization","badge-teal:Community"],
+    short: "Preset system — catalog and publishing guide for workflow customization.",
+    what: "Contains the community preset catalog (catalog.community.json) listing available presets, and the Presets Publishing Guide. Presets override templates and commands to change HOW Spec Kit works — for example, adding regulatory traceability sections to specs, adapting terminology for Agile vs Kanban, or translating the whole workflow to another language.",
+    why: "Different teams have different standards. One org needs a GDPR compliance section in every spec; another needs pirate-speak output for fun. Presets let teams customize the generated artifacts without forking the whole project or fighting with extensions."
+  },
+  {
+    name: "tests/",
+    type: "Source code",
+    cat: "code",
+    icon: "🧪",
+    iconClass: "icon-code",
+    badges: ["badge-green:Pytest","badge-blue:Automated tests"],
+    short: "Automated tests for the CLI and agent configuration consistency.",
+    what: "Contains pytest test files, including test_agent_config_consistency.py which validates that agent metadata, context update scripts, and integration wiring are all consistent with each other. Ensures that when a new agent is added, all the right configuration files are updated in sync.",
+    why: "Spec Kit supports 25+ different AI agents. Each agent needs specific file paths, command formats, and configuration. The tests catch mismatches early — for example, an agent being registered in the CLI but missing its template directory, which would silently break 'specify init --ai thatagent'."
+  },
+  {
+    name: "docs/",
+    type: "Documentation",
+    cat: "doc",
+    icon: "📚",
+    iconClass: "icon-doc",
+    badges: ["badge-blue:Documentation site","badge-green:GitHub Pages"],
+    short: "Source files for the published documentation website.",
+    what: "Contains the docs/index.md entry point and all supporting markdown files that are published to github.github.io/spec-kit/. Includes guides on installation (installation.md), upgrading (upgrade.md), enterprise/air-gapped setup, and other topics too detailed for the README.",
+    why: "The README covers the happy path. The docs/ site covers edge cases, advanced scenarios, and reference material. Hosting it on GitHub Pages means it's always in sync with the repo and has a stable, linkable URL."
+  },
+  {
+    name: ".github/",
+    type: "Config",
+    cat: "cfg",
+    icon: "⚙️",
+    iconClass: "icon-cfg",
+    badges: ["badge-amber:CI/CD","badge-blue:GitHub Actions","badge-red:Release process"],
+    short: "GitHub Actions workflows, issue templates, and release automation.",
+    what: "Contains GitHub Actions YAML workflow files for: automated testing on pull requests, changelog generation, release publishing, and markdown linting. Also contains RELEASE-PROCESS.md explaining the versioning and release workflow, plus issue templates to standardize bug reports and feature requests.",
+    why: "Every time a PR is opened, the CI runs tests automatically. Every release triggers the changelog generation and package publishing. Without .github/, all of this would be manual — error-prone and slow. It's the automation backbone of the project."
+  },
+  {
+    name: ".devcontainer/",
+    type: "Config",
+    cat: "cfg",
+    icon: "🐳",
+    iconClass: "icon-cfg",
+    badges: ["badge-amber:Dev containers","badge-blue:GitHub Codespaces"],
+    short: "Dev container config for zero-setup development environments.",
+    what: "Contains devcontainer.json which defines a Docker-based development environment. When opened in VS Code with the Dev Containers extension (or on GitHub Codespaces), it automatically installs Python 3.11+, uv, Git, and all other prerequisites — so contributors can start working immediately without any local setup.",
+    why: "Setting up a Python development environment with the right versions is a common contributor friction point. The devcontainer eliminates it entirely — open Codespaces, everything is ready. This dramatically lowers the barrier to contributing."
+  },
+  {
+    name: "media/",
+    type: "Assets",
+    cat: "doc",
+    icon: "🖼️",
+    iconClass: "icon-doc",
+    badges: ["badge-blue:Images","badge-green:GIFs"],
+    short: "Images, GIFs, and other visual assets used in the README and docs.",
+    what: "Contains the Spec Kit logo (logo_large.webp), animated GIFs showing the CLI in action (specify_cli.gif, bootstrap-claude-code.gif), the video thumbnail (spec-kit-video-header.jpg), and other visual assets referenced throughout the README and documentation.",
+    why: "Visual demos dramatically increase comprehension and conversion. Seeing the CLI initialize a project in a GIF, or watching Claude Code bootstrap from a spec, is more convincing than any written description. These assets are why the README feels alive rather than just text."
+  },
+  {
+    name: "newsletters/",
+    type: "Community",
+    cat: "comm",
+    icon: "📰",
+    iconClass: "icon-comm",
+    badges: ["badge-teal:Community updates"],
+    short: "Release notes and community newsletters for major updates.",
+    what: "Contains markdown files for major release announcements and community newsletters. These are richer, narrative-style updates compared to the technical CHANGELOG.md — they explain the 'why' behind big changes, highlight community contributions, and share roadmap direction.",
+    why: "With 88,000 stars, Spec Kit has a large community following its progress. Newsletter-style updates keep them engaged, celebrate contributors, and communicate the project's direction in a human way that a changelog cannot."
+  },
+  {
+    name: "workflows/",
+    type: "Templates",
+    cat: "code",
+    icon: "🔄",
+    iconClass: "icon-folder",
+    badges: ["badge-purple:Workflow definitions","badge-green:Agent assets"],
+    short: "Per-agent workflow definitions and integration assets.",
+    what: "Contains agent-specific workflow definition files — for example, Goose recipe files (.goose/recipes/), Codex skill files, and other agent-specific formats that define how the SDD commands are invoked in each agent's ecosystem. These get copied into new projects during 'specify init'.",
+    why: "Different AI agents use different formats for custom commands. GitHub Copilot uses .github/copilot-instructions.md, Goose uses YAML recipes, Codex uses skill files. The workflows/ directory stores all these formats so the CLI can install the right one for whichever agent the user chose."
+  }
+];
+
+function renderCard(item, isFolder) {
+  const badgeHtml = item.badges.map(b => {
+    const [cls, label] = b.split(':');
+    return `<span class="badge ${cls}">${label}</span>`;
+  }).join('');
+  return `
+    <div class="card" data-cat="${item.cat}" onclick="showDetail(${JSON.stringify(item).replace(/"/g,'&quot;')})">
+      <div class="card-header">
+        <div class="icon ${item.iconClass}">${item.icon}</div>
+        <div>
+          <div class="card-name">${item.name}</div>
+          <div class="card-type">${item.type}${isFolder ? ' · Folder' : ' · File'}</div>
+        </div>
+      </div>
+      <div class="card-desc">${item.short}</div>
+      <div>${badgeHtml}</div>
+    </div>`;
+}
+
+document.getElementById('root-grid').innerHTML = files.map(f => renderCard(f, false)).join('');
+document.getElementById('folder-grid').innerHTML = folders.map(f => renderCard(f, true)).join('');
+
+function showDetail(item) {
+  const panel = document.getElementById('detail');
+  const badgeHtml = item.badges.map(b => {
+    const [cls, label] = b.split(':');
+    return `<span class="badge ${cls}">${label}</span>`;
+  }).join('');
+  panel.innerHTML = `
+    <button class="detail-close" onclick="document.getElementById('detail').classList.remove('open')">Close ✕</button>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+      <div class="icon ${item.iconClass}" style="width:36px;height:36px">${item.icon}</div>
+      <h3>${item.name}</h3>
+    </div>
+    <div class="meta">${item.type} ${item.name.endsWith('/') ? '· Folder' : '· File'} &nbsp;·&nbsp; ${badgeHtml}</div>
+    <p>${item.what}</p>
+    <div class="why-box">
+      <label>Why does this exist?</label>
+      <p>${item.why}</p>
+    </div>`;
+  panel.classList.add('open');
+  panel.scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+
+function filter(cat, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.card').forEach(c => {
+    c.style.display = (cat === 'all' || c.dataset.cat === cat) ? '' : 'none';
+  });
+  document.getElementById('detail').classList.remove('open');
+}
+</script>
